@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>STL Lead Automation</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0f2f5;color:#1a1a2e;display:flex;height:100vh;overflow:hidden}
+#sidebar{width:200px;background:#1a1a2e;color:#e2e8f0;display:flex;flex-direction:column;flex-shrink:0}
+#sidebar h1{font-size:14px;font-weight:700;padding:20px 16px 8px;color:#fff;border-bottom:1px solid #2d3748;letter-spacing:.5px;line-height:1.4}
+#sidebar nav{flex:1;padding:8px 0}
+.nav-btn{display:block;width:100%;text-align:left;padding:10px 16px;background:none;border:none;color:#a0aec0;cursor:pointer;font-size:13px;transition:all .15s}
+.nav-btn:hover,.nav-btn.active{background:#2d3748;color:#fff}
+.nav-btn.active{border-left:3px solid #4299e1;padding-left:13px}
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+#topbar{background:#fff;border-bottom:1px solid #e2e8f0;padding:12px 20px;display:flex;align-items:center;gap:12px;flex-shrink:0}
+#topbar h2{font-size:16px;font-weight:600;flex:1;color:#2d3748}
+.btn{padding:7px 14px;border-radius:6px;border:none;cursor:pointer;font-size:13px;font-weight:500;transition:all .15s}
+.btn-primary{background:#4299e1;color:#fff}.btn-primary:hover{background:#3182ce}
+.btn-success{background:#48bb78;color:#fff}.btn-success:hover{background:#38a169}
+.btn-danger{background:#fc8181;color:#fff}.btn-danger:hover{background:#f56565}
+.btn-ghost{background:transparent;border:1px solid #e2e8f0;color:#4a5568}.btn-ghost:hover{background:#f7fafc}
+.btn-sm{padding:4px 10px;font-size:12px}
+#stats-bar{background:#fff;border-bottom:1px solid #e2e8f0;padding:12px 20px;display:flex;gap:16px;flex-shrink:0}
+.stat-card{background:#f7fafc;border-radius:8px;padding:10px 16px;min-width:110px;text-align:center;border:1px solid #e2e8f0}
+.stat-card .label{font-size:11px;color:#718096;text-transform:uppercase;letter-spacing:.5px}
+.stat-card .value{font-size:24px;font-weight:700;color:#2d3748;line-height:1.2;margin-top:2px}
+.stat-card .value.blue{color:#4299e1}.stat-card .value.green{color:#48bb78}
+.stat-card .value.orange{color:#ed8936}.stat-card .value.purple{color:#9f7aea}
+#content{flex:1;overflow:auto;padding:20px}
+.view{display:none}.view.active{display:block}
+/* Leads table */
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+.filters select,.filters input{padding:6px 10px;border:1px solid #e2e8f0;border-radius:6px;font-size:13px;background:#fff;color:#4a5568}
+.filters label{font-size:13px;color:#718096}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+thead{background:#f7fafc}
+th{padding:10px 12px;text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:#718096;border-bottom:1px solid #e2e8f0;cursor:pointer;user-select:none;white-space:nowrap}
+th:hover{color:#4a5568}
+td{padding:10px 12px;font-size:13px;border-bottom:1px solid #f0f2f5;vertical-align:middle}
+tr:hover td{background:#f7fafc}
+tr:last-child td{border-bottom:none}
+.score-badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;color:#fff}
+.score-low{background:#fc8181}.score-med{background:#ed8936}.score-high{background:#48bb78}.score-top{background:#4299e1}
+.status-badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:500}
+.s-new{background:#bee3f8;color:#2b6cb0}.s-enriched{background:#b2f5ea;color:#234e52}
+.s-approved{background:#c6f6d5;color:#22543d}.s-contacted{background:#e9d8fd;color:#553c9a}
+.s-responded{background:#feebc8;color:#7b341e}.s-converted{background:#faf089;color:#744210}
+.s-dead{background:#fed7d7;color:#742a2a}.s-compliance_check{background:#e2e8f0;color:#4a5568}
+.s-manual_review{background:#fef3c7;color:#92400e}
+.c-approved{background:#c6f6d5;color:#22543d}.c-rejected{background:#fed7d7;color:#742a2a}
+.c-pending{background:#e2e8f0;color:#4a5568}.c-manual_review{background:#fef3c7;color:#92400e}
+.phone-type{font-size:10px;padding:1px 5px;border-radius:4px;margin-left:4px}
+.t-mobile{background:#c6f6d5;color:#22543d}.t-voip{background:#bee3f8;color:#2b6cb0}
+.t-landline{background:#e2e8f0;color:#4a5568}.t-unknown{background:#f0f2f5;color:#718096}
+.actions{display:flex;gap:4px;flex-wrap:nowrap}
+/* Pagination */
+.pagination{display:flex;gap:6px;justify-content:center;margin-top:16px;align-items:center}
+.pagination button{padding:5px 10px;border-radius:5px;border:1px solid #e2e8f0;background:#fff;cursor:pointer;font-size:12px}
+.pagination button.active{background:#4299e1;color:#fff;border-color:#4299e1}
+/* Detail panel */
+#detail-panel{position:fixed;top:0;right:0;width:480px;height:100vh;background:#fff;box-shadow:-4px 0 20px rgba(0,0,0,.12);z-index:1000;transform:translateX(100%);transition:transform .25s;display:flex;flex-direction:column}
+#detail-panel.open{transform:translateX(0)}
+#detail-header{padding:16px 20px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:flex-start}
+#detail-header h3{font-size:15px;font-weight:600;color:#2d3748;flex:1}
+#detail-close{background:none;border:none;cursor:pointer;font-size:20px;color:#718096;padding:0 0 0 10px}
+#detail-body{flex:1;overflow-y:auto;padding:16px 20px}
+#detail-footer{padding:12px 20px;border-top:1px solid #e2e8f0;display:flex;gap:8px}
+.detail-section{margin-bottom:16px}
+.detail-section h4{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#718096;margin-bottom:8px}
+.detail-row{display:flex;gap:8px;margin-bottom:6px;font-size:13px}
+.detail-row .dl{color:#718096;width:140px;flex-shrink:0}
+.detail-row .dv{color:#2d3748;font-weight:500;word-break:break-word}
+.timeline{list-style:none}
+.timeline li{display:flex;gap:10px;margin-bottom:10px;font-size:12px}
+.timeline .ttime{color:#718096;white-space:nowrap;width:90px;flex-shrink:0}
+.timeline .tmsg{color:#4a5568}
+.tl-sent{color:#48bb78}.tl-draft{color:#718096}.tl-failed{color:#fc8181}.tl-responded{color:#9f7aea}.tl-opted_out{color:#f56565}
+/* Map */
+#map{height:calc(100vh - 180px);border-radius:10px;overflow:hidden}
+/* Pipeline / Kanban */
+.kanban{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px}
+.kanban-col{min-width:200px;background:#f7fafc;border-radius:10px;padding:12px;border:1px solid #e2e8f0}
+.kanban-col h4{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:#718096;margin-bottom:10px;display:flex;justify-content:space-between}
+.kanban-card{background:#fff;border-radius:8px;padding:10px;margin-bottom:8px;box-shadow:0 1px 3px rgba(0,0,0,.07);cursor:pointer;transition:box-shadow .15s;font-size:12px;border-left:3px solid transparent}
+.kanban-card:hover{box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.kanban-card .kaddr{font-weight:600;color:#2d3748;margin-bottom:4px;font-size:11px;line-height:1.3}
+.kanban-card .kmeta{color:#718096;font-size:10px}
+.k-new{border-color:#a0aec0}.k-enriched{border-color:#4299e1}.k-approved{border-color:#48bb78}
+.k-contacted{border-color:#9f7aea}.k-responded{border-color:#ed8936}.k-converted{border-color:#ecc94b}
+/* Analytics */
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.chart-card{background:#fff;border-radius:10px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.chart-card h4{font-size:13px;font-weight:600;color:#4a5568;margin-bottom:12px}
+canvas{max-height:220px}
+/* Modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:2000;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:#fff;border-radius:12px;padding:24px;width:440px;max-width:95vw}
+.modal h3{font-size:16px;font-weight:600;margin-bottom:16px}
+.modal-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+textarea{width:100%;border:1px solid #e2e8f0;border-radius:6px;padding:8px;font-size:13px;resize:vertical;font-family:inherit}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid #e2e8f0;border-top-color:#4299e1;border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.upload-area{border:2px dashed #e2e8f0;border-radius:8px;padding:24px;text-align:center;color:#718096;font-size:13px;cursor:pointer;transition:all .15s}
+.upload-area:hover{border-color:#4299e1;color:#4299e1}
+.toast{position:fixed;bottom:20px;right:20px;background:#2d3748;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;z-index:9999;opacity:0;transform:translateY(10px);transition:all .25s;pointer-events:none}
+.toast.show{opacity:1;transform:translateY(0)}
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside id="sidebar">
+  <h1>STL Lead<br>Automation</h1>
+  <nav>
+    <button class="nav-btn active" onclick="showView('leads')">📋 Leads</button>
+    <button class="nav-btn" onclick="showView('map')">🗺 Map</button>
+    <button class="nav-btn" onclick="showView('pipeline')">📊 Pipeline</button>
+    <button class="nav-btn" onclick="showView('analytics')">📈 Analytics</button>
+  </nav>
+</aside>
+
+<!-- Main -->
+<div id="main">
+  <div id="topbar">
+    <h2 id="view-title">All Leads</h2>
+    <button class="btn btn-ghost btn-sm" onclick="openUploadModal()">⬆ Import CSV</button>
+    <button class="btn btn-primary btn-sm" id="run-btn" onclick="runPipeline()">▶ Run Pipeline</button>
+  </div>
+
+  <div id="stats-bar">
+    <div class="stat-card"><div class="label">Total</div><div class="value" id="s-total">—</div></div>
+    <div class="stat-card"><div class="label">Today</div><div class="value blue" id="s-today">—</div></div>
+    <div class="stat-card"><div class="label">Approved</div><div class="value green" id="s-approved">—</div></div>
+    <div class="stat-card"><div class="label">Contacted</div><div class="value purple" id="s-contacted">—</div></div>
+    <div class="stat-card"><div class="label">Converted</div><div class="value orange" id="s-converted">—</div></div>
+    <div class="stat-card"><div class="label">Avg Score</div><div class="value" id="s-score">—</div></div>
+  </div>
+
+  <div id="content">
+
+    <!-- LEADS VIEW -->
+    <div class="view active" id="view-leads">
+      <div class="filters">
+        <select id="f-county" onchange="loadLeads()">
+          <option value="">All Counties</option>
+          <option>St. Louis City</option>
+          <option>St. Louis County</option>
+          <option>St. Charles County</option>
+        </select>
+        <select id="f-type" onchange="loadLeads()">
+          <option value="">All Types</option>
+          <option value="pre_foreclosure">Pre-Foreclosure</option>
+          <option value="short_sale">Short Sale</option>
+        </select>
+        <select id="f-pipeline" onchange="loadLeads()">
+          <option value="">All Statuses</option>
+          <option value="new">New</option>
+          <option value="enriched">Enriched</option>
+          <option value="compliance_check">Compliance</option>
+          <option value="approved">Approved</option>
+          <option value="contacted">Contacted</option>
+          <option value="responded">Responded</option>
+          <option value="converted">Converted</option>
+          <option value="dead">Dead</option>
+        </select>
+        <select id="f-compliance" onchange="loadLeads()">
+          <option value="">Any Compliance</option>
+          <option value="approved">Approved</option>
+          <option value="manual_review">Manual Review</option>
+          <option value="pending">Pending</option>
+          <option value="rejected">Rejected</option>
+        </select>
+        <input type="number" id="f-score" placeholder="Min score" min="0" max="100" style="width:100px" onchange="loadLeads()"/>
+        <label><input type="checkbox" id="f-mobile" onchange="loadLeads()"/> Mobile only</label>
+      </div>
+
+      <div id="leads-table-wrap">
+        <table id="leads-table">
+          <thead>
+            <tr>
+              <th onclick="sortBy('lead_score')">Score ▾</th>
+              <th onclick="sortBy('address_normalized')">Address</th>
+              <th onclick="sortBy('county')">County</th>
+              <th onclick="sortBy('lead_type')">Type</th>
+              <th onclick="sortBy('owner_name')">Owner</th>
+              <th>Phone</th>
+              <th onclick="sortBy('pipeline_status')">Pipeline</th>
+              <th onclick="sortBy('compliance_status')">Compliance</th>
+              <th onclick="sortBy('filing_date')">Filed</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="leads-tbody">
+            <tr><td colspan="10" style="text-align:center;padding:30px;color:#718096">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pagination" id="pagination"></div>
+    </div>
+
+    <!-- MAP VIEW -->
+    <div class="view" id="view-map">
+      <div id="map"></div>
+    </div>
+
+    <!-- PIPELINE VIEW -->
+    <div class="view" id="view-pipeline">
+      <div class="kanban" id="kanban-board"></div>
+    </div>
+
+    <!-- ANALYTICS VIEW -->
+    <div class="view" id="view-analytics">
+      <div class="charts-grid">
+        <div class="chart-card"><h4>Leads Added (Last 30 Days)</h4><canvas id="chart-daily"></canvas></div>
+        <div class="chart-card"><h4>Leads by County</h4><canvas id="chart-county"></canvas></div>
+        <div class="chart-card"><h4>Lead Type</h4><canvas id="chart-type"></canvas></div>
+        <div class="chart-card"><h4>Pipeline Funnel</h4><canvas id="chart-pipeline"></canvas></div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- Detail Panel -->
+<div id="detail-panel">
+  <div id="detail-header">
+    <h3 id="detail-title">Lead Details</h3>
+    <button id="detail-close" onclick="closeDetail()">✕</button>
+  </div>
+  <div id="detail-body"></div>
+  <div id="detail-footer">
+    <button class="btn btn-success btn-sm" id="btn-approve" onclick="approveLead()">✓ Approve</button>
+    <button class="btn btn-ghost btn-sm" id="btn-sms-preview" onclick="smsPreview()">📩 SMS Preview</button>
+    <button class="btn btn-primary btn-sm" id="btn-queue" onclick="queueSms()">📤 Queue SMS</button>
+    <button class="btn btn-danger btn-sm" id="btn-reject" onclick="rejectLead()">✗ Reject</button>
+  </div>
+</div>
+
+<!-- Upload Modal -->
+<div class="modal-overlay" id="upload-modal">
+  <div class="modal">
+    <h3>Import Foreclosure.com CSV</h3>
+    <div class="upload-area" id="upload-area" onclick="document.getElementById('csv-input').click()">
+      Click or drag a CSV file here<br>
+      <small style="opacity:.6">Supports Foreclosure.com export format</small>
+    </div>
+    <input type="file" id="csv-input" accept=".csv" style="display:none" onchange="handleCsvSelect(event)"/>
+    <div id="upload-status" style="margin-top:10px;font-size:13px;color:#718096"></div>
+    <div class="modal-btns">
+      <button class="btn btn-ghost" onclick="closeUploadModal()">Cancel</button>
+      <button class="btn btn-primary" id="upload-btn" onclick="submitCsv()" disabled>Upload</button>
+    </div>
+  </div>
+</div>
+
+<!-- SMS Preview Modal -->
+<div class="modal-overlay" id="sms-modal">
+  <div class="modal">
+    <h3>SMS Preview</h3>
+    <textarea id="sms-text" rows="5" readonly style="background:#f7fafc"></textarea>
+    <div id="sms-char" style="font-size:11px;color:#718096;margin-top:4px;text-align:right"></div>
+    <div class="modal-btns">
+      <button class="btn btn-ghost" onclick="closeSmsModal()">Close</button>
+      <button class="btn btn-primary" onclick="queueSms()">Queue SMS</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── State ────────────────────────────────────────────────────────────────────
+let currentLeads = [];
+let currentLead  = null;
+let currentPage  = 0;
+let sortField    = 'lead_score';
+let sortDir      = 'desc';
+let csvFile      = null;
+let map          = null;
+let mapLeads     = [];
+const PAGE_SIZE  = 50;
+
+// ── Utilities ────────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+function fmt(n) { return n != null ? Number(n).toLocaleString() : '—'; }
+function fmtDate(s) { if (!s) return '—'; const d = new Date(s); return isNaN(d) ? s : d.toLocaleDateString(); }
+function scoreClass(n) {
+  if (n >= 80) return 'score-top';
+  if (n >= 60) return 'score-high';
+  if (n >= 35) return 'score-med';
+  return 'score-low';
+}
+function toast(msg, err) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.style.background = err ? '#e53e3e' : '#2d3748';
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ── Views ────────────────────────────────────────────────────────────────────
+const VIEW_TITLES = { leads: 'All Leads', map: 'Map View', pipeline: 'Pipeline', analytics: 'Analytics' };
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  $('view-' + name).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    if (b.textContent.toLowerCase().includes(name)) b.classList.add('active');
+  });
+  $('view-title').textContent = VIEW_TITLES[name] || name;
+  if (name === 'map')      initMap();
+  if (name === 'pipeline') loadPipeline();
+  if (name === 'analytics') loadAnalytics();
+}
+
+// ── Stats ────────────────────────────────────────────────────────────────────
+async function loadStats() {
+  const s = await fetch('/api/stats').then(r => r.json());
+  $('s-total').textContent    = s.total;
+  $('s-today').textContent    = s.today;
+  $('s-approved').textContent = s.approved;
+  $('s-contacted').textContent= s.contacted;
+  $('s-converted').textContent= s.converted;
+  $('s-score').textContent    = s.avg_score;
+  return s;
+}
+
+// ── Leads Table ───────────────────────────────────────────────────────────────
+async function loadLeads() {
+  const params = new URLSearchParams();
+  const county     = $('f-county').value;
+  const lead_type  = $('f-type').value;
+  const pipeline   = $('f-pipeline').value;
+  const compliance = $('f-compliance').value;
+  const minScore   = $('f-score').value;
+  const mobileOnly = $('f-mobile').checked;
+
+  if (county)     params.set('county', county);
+  if (lead_type)  params.set('lead_type', lead_type);
+  if (pipeline)   params.set('pipeline_status', pipeline);
+  if (compliance) params.set('compliance_status', compliance);
+  if (minScore)   params.set('min_score', minScore);
+  params.set('limit', 500);
+
+  const data = await fetch('/api/leads?' + params).then(r => r.json());
+  currentLeads = mobileOnly ? data.filter(l => l.primary_phone_type === 'mobile') : data;
+
+  // Client-side sort
+  currentLeads.sort((a, b) => {
+    const av = a[sortField]; const bv = b[sortField];
+    if (av == null && bv == null) return 0;
+    if (av == null) return 1; if (bv == null) return -1;
+    if (typeof av === 'string') return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
+    return sortDir === 'asc' ? av - bv : bv - av;
+  });
+
+  currentPage = 0;
+  renderPage();
+}
+
+function sortBy(field) {
+  if (sortField === field) sortDir = sortDir === 'desc' ? 'asc' : 'desc';
+  else { sortField = field; sortDir = 'desc'; }
+  renderPage();
+}
+
+function renderPage() {
+  const start  = currentPage * PAGE_SIZE;
+  const page   = currentLeads.slice(start, start + PAGE_SIZE);
+  const tbody  = $('leads-tbody');
+
+  if (!currentLeads.length) {
+    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:30px;color:#718096">No leads found</td></tr>';
+    $('pagination').innerHTML = '';
+    return;
+  }
+
+  tbody.innerHTML = page.map(l => `
+    <tr onclick="openDetail(${l.id})" style="cursor:pointer">
+      <td><span class="score-badge ${scoreClass(l.lead_score)}">${l.lead_score}</span></td>
+      <td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${l.address_normalized||l.address_raw}">${l.address_normalized||l.address_raw}</td>
+      <td style="font-size:11px">${l.county||'—'}</td>
+      <td><span style="font-size:11px;font-weight:600;color:${l.lead_type==='pre_foreclosure'?'#2b6cb0':'#c05621'}">${l.lead_type==='pre_foreclosure'?'Pre-FC':'Short Sale'}</span></td>
+      <td style="white-space:nowrap">${l.owner_name||'—'}</td>
+      <td style="white-space:nowrap;font-size:12px">
+        ${l.primary_phone||'—'}
+        ${l.primary_phone_type?`<span class="phone-type t-${l.primary_phone_type}">${l.primary_phone_type}</span>`:''}
+      </td>
+      <td><span class="status-badge s-${l.pipeline_status}">${l.pipeline_status.replace(/_/g,' ')}</span></td>
+      <td><span class="status-badge c-${l.compliance_status}">${l.compliance_status.replace(/_/g,' ')}</span></td>
+      <td style="font-size:11px;white-space:nowrap">${fmtDate(l.filing_date)}</td>
+      <td onclick="event.stopPropagation()">
+        <div class="actions">
+          <button class="btn btn-success btn-sm" onclick="quickApprove(${l.id},event)">✓</button>
+          <button class="btn btn-danger btn-sm" onclick="quickReject(${l.id},event)">✗</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+
+  // Pagination
+  const totalPages = Math.ceil(currentLeads.length / PAGE_SIZE);
+  let pages = '';
+  for (let i = 0; i < totalPages; i++) {
+    if (i === 0 || i === totalPages-1 || Math.abs(i - currentPage) <= 1)
+      pages += `<button class="${i===currentPage?'active':''}" onclick="goPage(${i})">${i+1}</button>`;
+    else if (Math.abs(i - currentPage) === 2)
+      pages += '<span style="padding:0 4px">…</span>';
+  }
+  $('pagination').innerHTML = `<span style="font-size:12px;color:#718096">${currentLeads.length} leads</span> ${pages}`;
+}
+
+function goPage(n) { currentPage = n; renderPage(); }
+
+async function quickApprove(id, e) {
+  e.stopPropagation();
+  await fetch(`/api/leads/${id}/approve`, { method: 'POST' });
+  toast('Lead approved');
+  loadLeads();
+}
+async function quickReject(id, e) {
+  e.stopPropagation();
+  await fetch(`/api/leads/${id}/reject`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ reason: 'Quick reject' }) });
+  toast('Lead rejected');
+  loadLeads();
+}
+
+// ── Detail Panel ──────────────────────────────────────────────────────────────
+async function openDetail(id) {
+  const lead = await fetch(`/api/leads/${id}`).then(r => r.json());
+  currentLead = lead;
+  $('detail-title').textContent = (lead.address_normalized || lead.address_raw || '').split(',')[0];
+
+  const phones = parseJson(lead.phones, []);
+  const tags   = parseJson(lead.motivation_tags, []);
+
+  $('detail-body').innerHTML = `
+    <div class="detail-section">
+      <h4>Property</h4>
+      <div class="detail-row"><span class="dl">Address</span><span class="dv">${lead.address_normalized||lead.address_raw||'—'}</span></div>
+      <div class="detail-row"><span class="dl">County</span><span class="dv">${lead.county||'—'}</span></div>
+      <div class="detail-row"><span class="dl">Lead Type</span><span class="dv">${lead.lead_type?.replace(/_/g,' ')||'—'}</span></div>
+      <div class="detail-row"><span class="dl">Filing Date</span><span class="dv">${fmtDate(lead.filing_date)}</span></div>
+      <div class="detail-row"><span class="dl">Filing Type</span><span class="dv">${lead.filing_type||'—'}</span></div>
+      <div class="detail-row"><span class="dl">Assessed Value</span><span class="dv">${lead.assessed_value?'$'+fmt(lead.assessed_value):'—'}</span></div>
+      <div class="detail-row"><span class="dl">Est. Value (AVM)</span><span class="dv">${lead.estimated_value?'$'+fmt(lead.estimated_value):'—'}</span></div>
+      <div class="detail-row"><span class="dl">Loan Balance</span><span class="dv">${lead.loan_balance?'$'+fmt(lead.loan_balance):'—'}</span></div>
+      <div class="detail-row"><span class="dl">Equity</span><span class="dv">${lead.equity_pct!=null?lead.equity_pct+'%':'—'}</span></div>
+      <div class="detail-row"><span class="dl">Beds/Baths/SqFt</span><span class="dv">${[lead.beds,lead.baths,lead.sqft?fmt(lead.sqft)+' sqft':null].filter(Boolean).join(' / ')||'—'}</span></div>
+      ${tags.length?`<div class="detail-row"><span class="dl">Tags</span><span class="dv">${tags.map(t=>`<span class="status-badge s-new" style="margin-right:3px">${t}</span>`).join('')}</span></div>`:''}
+    </div>
+    <div class="detail-section">
+      <h4>Owner</h4>
+      <div class="detail-row"><span class="dl">Name</span><span class="dv">${lead.owner_name||'—'}</span></div>
+      <div class="detail-row"><span class="dl">Mailing Address</span><span class="dv">${[lead.owner_mailing_address,lead.owner_mailing_city,lead.owner_mailing_state,lead.owner_mailing_zip].filter(Boolean).join(', ')||'—'}</span></div>
+      <div class="detail-row"><span class="dl">Absentee Owner</span><span class="dv">${lead.absentee_owner?'<span class="status-badge c-approved">Yes</span>':'No'}</span></div>
+      <div class="detail-row"><span class="dl">Primary Phone</span><span class="dv">${lead.primary_phone||'—'} ${lead.primary_phone_type?`<span class="phone-type t-${lead.primary_phone_type}">${lead.primary_phone_type}</span>`:''}</span></div>
+      <div class="detail-row"><span class="dl">DNC Status</span><span class="dv">${lead.dnc_status?'<span class="status-badge c-rejected">ON DNC</span>':'Clear'}</span></div>
+      ${phones.length>1?`<div class="detail-row"><span class="dl">All Phones</span><span class="dv" style="font-size:11px">${phones.map(p=>`${p.number} <span class="phone-type t-${p.type}">${p.type}</span>${p.dnc?' ⛔':''}`).join('<br>')}</span></div>`:''}
+    </div>
+    <div class="detail-section">
+      <h4>Status</h4>
+      <div class="detail-row"><span class="dl">Score</span><span class="dv"><span class="score-badge ${scoreClass(lead.lead_score)}">${lead.lead_score}</span></span></div>
+      <div class="detail-row"><span class="dl">Pipeline</span><span class="dv"><span class="status-badge s-${lead.pipeline_status}">${lead.pipeline_status.replace(/_/g,' ')}</span></span></div>
+      <div class="detail-row"><span class="dl">Compliance</span><span class="dv"><span class="status-badge c-${lead.compliance_status}">${lead.compliance_status.replace(/_/g,' ')}</span></span></div>
+      ${lead.compliance_notes?`<div class="detail-row"><span class="dl">Compliance Notes</span><span class="dv" style="color:#718096;font-size:12px">${lead.compliance_notes}</span></div>`:''}
+      <div class="detail-row"><span class="dl">Last Outreach</span><span class="dv">${fmtDate(lead.last_outreach_at)}</span></div>
+      <div class="detail-row"><span class="dl">Follow-up</span><span class="dv"><input type="date" value="${lead.follow_up_date||''}" onchange="setFollowUp(${lead.id},this.value)" style="border:1px solid #e2e8f0;padding:2px 6px;border-radius:4px;font-size:12px"/></span></div>
+      <div class="detail-row"><span class="dl">Created</span><span class="dv">${fmtDate(lead.created_at)}</span></div>
+    </div>
+    ${lead.outreach_log?.length?`
+    <div class="detail-section">
+      <h4>Outreach History</h4>
+      <ul class="timeline">
+        ${lead.outreach_log.map(o=>`
+          <li>
+            <span class="ttime">${fmtDate(o.created_at)}</span>
+            <span class="tmsg tl-${o.status}">
+              ${o.channel} ${o.direction} — <strong>${o.status}</strong>
+              ${o.notes?`<br><em style="opacity:.7">${o.notes}</em>`:''}
+              ${o.message_text?`<br><span style="color:#718096;font-size:10px">${o.message_text.slice(0,80)}${o.message_text.length>80?'…':''}</span>`:''}
+            </span>
+          </li>
+        `).join('')}
+      </ul>
+    </div>`:''}
+  `;
+
+  $('detail-panel').classList.add('open');
+}
+
+function parseJson(s, fallback) {
+  try { return typeof s === 'string' ? JSON.parse(s) : (s || fallback); } catch { return fallback; }
+}
+
+function closeDetail() {
+  $('detail-panel').classList.remove('open');
+  currentLead = null;
+}
+
+async function approveLead() {
+  if (!currentLead) return;
+  await fetch(`/api/leads/${currentLead.id}/approve`, { method: 'POST' });
+  toast('Lead approved'); loadLeads(); loadStats(); openDetail(currentLead.id);
+}
+
+async function rejectLead() {
+  if (!currentLead) return;
+  const reason = prompt('Reason for rejection (optional):') || 'Manually rejected';
+  await fetch(`/api/leads/${currentLead.id}/reject`, {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ reason })
+  });
+  toast('Lead rejected'); closeDetail(); loadLeads(); loadStats();
+}
+
+async function setFollowUp(id, date) {
+  await fetch(`/api/leads/${id}`, {
+    method: 'PATCH', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ follow_up_date: date })
+  });
+  toast('Follow-up set');
+}
+
+async function smsPreview() {
+  if (!currentLead) return;
+  const data = await fetch(`/api/leads/${currentLead.id}/sms-preview`).then(r => r.json());
+  $('sms-text').value = data.message || '';
+  $('sms-char').textContent = `${(data.message||'').length} characters`;
+  $('sms-modal').classList.add('open');
+}
+
+async function queueSms() {
+  if (!currentLead) return;
+  closeSmsModal();
+  const res = await fetch(`/api/leads/${currentLead.id}/send-sms`, { method: 'POST' });
+  const data = await res.json();
+  if (!res.ok) { toast(data.error, true); return; }
+  toast(data.sent ? 'SMS sent!' : 'SMS drafted in Quo');
+  openDetail(currentLead.id);
+  loadStats();
+}
+
+// ── Map ────────────────────────────────────────────────────────────────────────
+const MARKER_COLORS = {
+  new: '#a0aec0', enriched: '#4299e1', compliance_check: '#ed8936',
+  approved: '#48bb78', contacted: '#9f7aea', responded: '#ed8936',
+  converted: '#ecc94b', dead: '#fc8181',
+};
+
+async function initMap() {
+  if (!map) {
+    map = L.map('map').setView([38.627, -90.197], 11);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+  }
+  mapLeads = await fetch('/api/leads/map').then(r => r.json());
+  map.eachLayer(l => { if (l instanceof L.CircleMarker) map.removeLayer(l); });
+  for (const l of mapLeads) {
+    const color = MARKER_COLORS[l.pipeline_status] || '#718096';
+    L.circleMarker([l.lat, l.lng], { radius: 7, fillColor: color, color: '#fff', weight: 1.5, fillOpacity: .85 })
+      .addTo(map)
+      .bindPopup(`
+        <strong style="font-size:13px">${l.address_normalized||''}</strong><br>
+        <span style="font-size:11px;color:#666">${l.county||''} · ${l.lead_type?.replace(/_/g,' ')||''}</span><br>
+        Score: <strong>${l.lead_score}</strong> · ${l.pipeline_status}
+      `);
+  }
+}
+
+// ── Pipeline Kanban ────────────────────────────────────────────────────────────
+const PIPELINE_STAGES = ['new','enriched','compliance_check','approved','contacted','responded','converted','dead'];
+const STAGE_LABELS    = { new:'New', enriched:'Enriched', compliance_check:'Compliance', approved:'Approved',
+                          contacted:'Contacted', responded:'Responded', converted:'Converted', dead:'Dead' };
+async function loadPipeline() {
+  const all = await fetch('/api/leads?limit=500').then(r => r.json());
+  const byStatus = {};
+  for (const s of PIPELINE_STAGES) byStatus[s] = [];
+  for (const l of all) (byStatus[l.pipeline_status] || byStatus['new']).push(l);
+
+  $('kanban-board').innerHTML = PIPELINE_STAGES.map(s => `
+    <div class="kanban-col">
+      <h4>${STAGE_LABELS[s]} <span>${byStatus[s].length}</span></h4>
+      ${byStatus[s].slice(0,15).map(l => `
+        <div class="kanban-card k-${s}" onclick="openDetail(${l.id})">
+          <div class="kaddr">${(l.address_normalized||l.address_raw||'').split(',')[0]}</div>
+          <div class="kmeta">${l.county||''} · <span class="score-badge ${scoreClass(l.lead_score)}" style="font-size:10px;padding:1px 5px">${l.lead_score}</span></div>
+          ${l.owner_name?`<div class="kmeta" style="margin-top:2px">${l.owner_name}</div>`:''}
+        </div>
+      `).join('')}
+      ${byStatus[s].length>15?`<div style="font-size:11px;color:#718096;text-align:center">+ ${byStatus[s].length-15} more</div>`:''}
+    </div>
+  `).join('');
+}
+
+// ── Analytics ──────────────────────────────────────────────────────────────────
+let charts = {};
+async function loadAnalytics() {
+  const s = await fetch('/api/stats').then(r => r.json());
+
+  renderChart('chart-daily', 'line', {
+    labels: s.daily_trend.map(d => d.day),
+    datasets: [{ label: 'Leads', data: s.daily_trend.map(d => d.n),
+      borderColor: '#4299e1', backgroundColor: 'rgba(66,153,225,.1)', fill: true, tension: .3 }]
+  });
+  renderChart('chart-county', 'bar', {
+    labels: s.by_county.map(c => c.county || 'Unknown'),
+    datasets: [{ label: 'Leads', data: s.by_county.map(c => c.n),
+      backgroundColor: ['#4299e1','#48bb78','#9f7aea','#ed8936'] }]
+  });
+  renderChart('chart-type', 'doughnut', {
+    labels: s.by_type.map(t => t.lead_type === 'pre_foreclosure' ? 'Pre-Foreclosure' : 'Short Sale'),
+    datasets: [{ data: s.by_type.map(t => t.n), backgroundColor: ['#4299e1','#ed8936'] }]
+  });
+  renderChart('chart-pipeline', 'bar', {
+    labels: s.by_pipeline.map(p => STAGE_LABELS[p.pipeline_status] || p.pipeline_status),
+    datasets: [{ label: 'Leads', data: s.by_pipeline.map(p => p.n),
+      backgroundColor: s.by_pipeline.map(p => MARKER_COLORS[p.pipeline_status] || '#a0aec0') }]
+  });
+}
+
+function renderChart(id, type, data) {
+  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+  const ctx = $(id).getContext('2d');
+  charts[id] = new Chart(ctx, {
+    type, data,
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { position: type === 'doughnut' ? 'right' : 'top', labels: { font: { size: 11 } } } },
+      scales: type !== 'doughnut' ? { y: { beginAtZero: true, ticks: { precision: 0 } } } : {},
+    }
+  });
+}
+
+// ── Pipeline Run ───────────────────────────────────────────────────────────────
+async function runPipeline() {
+  const btn = $('run-btn');
+  btn.innerHTML = '<span class="spinner"></span>Running…';
+  btn.disabled = true;
+  try {
+    const res  = await fetch('/api/pipeline/run', { method: 'POST' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    toast(`Pipeline done: ${data.new} new, ${data.enriched} enriched, ${data.approved} approved, ${data.queued} queued`);
+    loadLeads(); loadStats();
+  } catch (err) {
+    toast('Pipeline error: ' + err.message, true);
+  } finally {
+    btn.innerHTML = '▶ Run Pipeline';
+    btn.disabled = false;
+  }
+}
+
+// ── CSV Upload ─────────────────────────────────────────────────────────────────
+function openUploadModal()  { $('upload-modal').classList.add('open'); }
+function closeUploadModal() { $('upload-modal').classList.remove('open'); csvFile = null; $('upload-status').textContent = ''; $('upload-btn').disabled = true; }
+
+function handleCsvSelect(e) {
+  csvFile = e.target.files[0];
+  if (csvFile) {
+    $('upload-status').textContent = `Selected: ${csvFile.name} (${(csvFile.size/1024).toFixed(1)} KB)`;
+    $('upload-btn').disabled = false;
+  }
+}
+async function submitCsv() {
+  if (!csvFile) return;
+  const fd = new FormData();
+  fd.append('file', csvFile);
+  $('upload-btn').innerHTML = '<span class="spinner"></span>Uploading…';
+  $('upload-btn').disabled = true;
+  try {
+    const res  = await fetch('/api/upload/csv', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    toast(`Imported ${data.added} new leads (${data.dupes} duplicates)`);
+    closeUploadModal();
+    loadLeads(); loadStats();
+  } catch (err) {
+    toast(err.message, true);
+    $('upload-btn').innerHTML = 'Upload';
+    $('upload-btn').disabled = false;
+  }
+}
+
+function closeSmsModal() { $('sms-modal').classList.remove('open'); }
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+// Drag & drop for CSV
+const uploadArea = $('upload-area');
+uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.style.borderColor = '#4299e1'; });
+uploadArea.addEventListener('dragleave', () => { uploadArea.style.borderColor = ''; });
+uploadArea.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadArea.style.borderColor = '';
+  const file = e.dataTransfer.files[0];
+  if (file && file.name.endsWith('.csv')) {
+    csvFile = file;
+    $('upload-status').textContent = `Selected: ${file.name}`;
+    $('upload-btn').disabled = false;
+  }
+});
+
+// ── Init ───────────────────────────────────────────────────────────────────────
+loadStats();
+loadLeads();
+</script>
+</body>
+</html>
